@@ -1,93 +1,183 @@
-# Super-Resolution of Satellite Images using Deep Learning
+# 🛰️ Satellite Image Super-Resolution using ESRGAN
 
-## Overview
+A professional web application for enhancing satellite images using Enhanced Super-Resolution GAN (ESRGAN).
 
-This project aimed to perform super resolution of satellite image using deep learning.
+## 🎯 Features
 
-## Data Set
+- **4x Upscaling**: Enhance low-resolution satellite images with 4x super-resolution
+- **ESRGAN Architecture**: Uses 16 RRDB blocks with 64 filters for high-quality results
+- **User-Friendly Interface**: Drag-and-drop file upload with real-time preview
+- **Automatic Device Detection**: Automatically uses GPU if available, falls back to CPU
+- **Download Support**: Save enhanced high-resolution images directly
+- **Professional UI**: Clean, modern interface built with Streamlit
 
-DOTA dataset is collection of satallite images with label showing its GSD (Ground Sampling Distance) and coordinate of objects.
-Instead of using dataset for object detection or object classification problem, we uses for image super resolution.
+## 📋 Requirements
 
-- [A Large-Scale Benchmark and Challenges for Object Detection in Aerial Images](https://captain-whu.github.io/DOTA/index.html)
+- Python 3.8+
+- PyTorch 2.0+
+- Streamlit
+- PIL/Pillow
+- NumPy
 
-## Pre-Processing
+## 🚀 Quick Start
 
-Since dataset is not designed for image super resolution, we need to perform preprocessing of data to be able to perform the tasks.
+### 1. Install Dependencies
 
-1. Limit range of GSD to only keep high resolution image above our threashold
-2. Crop images into multiple of 1024x1024 images
-3. Some images of dataset contain black area, remove these samples
-4. Images after this step is considered high resolution image (gold reference)
-5. Downsample to create low resolution image. We do by reducing image to 216x216
-6. Images after step 5 is considered low resolution image which is input to the model
+```bash
+pip install -r requirements.txt
+```
 
-This step is performed using following Jupyter notebooks.
+### 2. Verify Model Files
 
- - [Dataset_Preprocessing.ipynb](Dataset_Preprocessing.ipynb)
- - [prepare_test_set.ipynb](prepare_test_set.ipynb)
+Ensure these files are in the project directory:
+- `model_code.py` - Contains the Generator, RRDB, and ResidualDenseBlock classes
+- `generator_epoch_50.pth` - Pre-trained model weights
 
-## Deep Learning Models
+### 3. Run the Application
 
-Based on survey paper and review articles, following four arhcitectures are selected.
+```bash
+streamlit run app.py
+```
 
-- [**SRCNN**](SRCNN.ipynb) : Pre-Upsampling Super Resolution
+The application will open in your default browser at `http://localhost:8501`
 
-    - [Image Super-Resolution Using Deep Convolutional Networks](https://arxiv.org/abs/1501.00092)
-    - [Implementation reference](https://github.com/yjn870/SRCNN-pytorch) 
+## 📖 Usage Guide
 
-- [**LAPSRN**](LAPSRN.ipynb) : Progressive Reconstruction Networks
+1. **Upload Image**: Click "Browse files" or drag-and-drop a satellite image (JPG, PNG, or TIF)
+2. **Preview**: View the original low-resolution image on the left
+3. **Generate**: Click "Generate Super-Resolution" to enhance the image
+4. **Download**: Download the high-resolution result using the download button
 
-    - [Fast and Accurate Image Super-Resolution with Deep Laplacian Pyramid Networks](http://vllab.ucmerced.edu/wlai24/LapSRN/)
-    - [Implementation reference](https://github.com/twtygqyy/pytorch-LapSRN)
+## 🏗️ Project Structure
 
-- [**RCAN**](RCAN.ipynb) : Attention-Based Network
+```
+21_GeoUpscale/
+├── app.py                      # Main Streamlit application
+├── model_code.py               # ESRGAN model architecture
+├── generator_epoch_50.pth      # Pre-trained model weights (50 epochs)
+├── generator_epoch_200.pth     # Pre-trained model weights (200 epochs)
+├── requirements.txt            # Python dependencies
+├── README.md                   # This file
+└── colab_files/
+    ├── Stellar.ipynb           # Training notebook (50 epochs)
+    └── Stellar_200.ipynb       # Training notebook (200 epochs)
+```
 
-    - [Image Super-Resolution Using Very Deep Residual Channel Attention Networks](https://arxiv.org/abs/1807.02758)
-    - [Implementation reference](https://github.com/yjn870/RCAN-pytorch)
+## 🔧 Model Architecture
 
-- [**SRGAN**](SRGAN.ipynb) : Generative Models
+- **Model**: ESRGAN (Enhanced Super-Resolution GAN)
+- **Generator**: Residual-in-Residual Dense Block (RRDB) architecture
+- **Blocks**: 16 RRDB blocks
+- **Filters**: 64 feature channels
+- **Upscale Factor**: 4x (2x → 2x)
+- **Input/Output**: RGB images (3 channels)
 
-    - [Photo-Realistic Single Image Super-Resolution Using a Generative Adversarial Network](https://arxiv.org/abs/1609.04802)
-    - [Implementation reference](https://github.com/leftthomas/SRGAN)
+## 🧠 Model Training
 
-## Sample Result
+The model was trained using Google Colab with the following configuration:
 
-High Resolution Image
+### Training Notebooks
 
-![HighResolution](images/HighResolution.png)
+- **[Stellar.ipynb](colab_files/Stellar.ipynb)**: Initial training for 50 epochs
+- **[Stellar_200.ipynb](colab_files/Stellar_200.ipynb)**: Extended training for 200 epochs
 
-Low Resolution Image
+### Training Details
 
-![LowResolution](images/LowResolution.png)
+- **Dataset**: SpaceNet Satellite Imagery (from Kaggle)[https://www.kaggle.com/datasets/sabermalek/spacenetsi/data]
+- **Training Size**: 256x256 HR images, 64x64 LR inputs (4x downsampling)
+- **Loss Functions**:
+  - Pixel Loss (L1): Content similarity
+  - Perceptual Loss (VGG19): Feature/texture matching
+  - Adversarial Loss: GAN training
+- **Optimizers**: Adam (lr=1e-4, betas=(0.9, 0.999))
+- **Metrics**:
+  - PSNR (Peak Signal-to-Noise Ratio)
+  - SSIM (Structural Similarity Index)
 
-Bicubic Upsampling Image
+### Available Model Weights
 
-![Bicubic](images/Bicubic.png)
+- `generator_epoch_50.pth`: Model trained for 50 epochs (default)
+- `generator_epoch_200.pth`: Model trained for 200 epochs (extended)
 
-SRCNN Image
+## 💡 Technical Details
 
-![SRCNN](images/SRCNN.png)
+### Image Processing Pipeline
 
-LAPSRN Image
+1. **Preprocessing**:
+   - Convert PIL image to RGB (if needed)
+   - Normalize pixel values to [0, 1]
+   - Convert to PyTorch tensor
+   - Add batch dimension
 
-![LAPSRN](images/LAPSRN.png)
+2. **Model Inference**:
+   - Forward pass through Generator
+   - 4x upscaling using interpolation layers
 
-RCAN Image
+3. **Postprocessing**:
+   - Clamp output to [0, 1]
+   - Convert to NumPy array
+   - Scale to [0, 255] and convert to uint8
+   - Convert back to PIL Image
 
-![RCAN](images/RCAN.png)
+### Performance Optimization
 
-SRGAN Image
+- `@st.cache_resource` decorator for model loading (loaded only once)
+- Automatic GPU detection and utilization
+- Efficient tensor operations with PyTorch
+- No-gradient context for inference (`torch.no_grad()`)
 
-![SRGAN](images/SRGAN.png)
+## 🎓 Final Year Project
 
-## Result
+This application is part of a Final Year Project on "Satellite Image Super-Resolution using ESRGAN".
 
-The following table shows the experimental result.
+### Repository Contents
 
-|     Model     |     PSNR       |     SSIM      |     MOS     |
-|---------------|----------------|---------------|-------------|
-|     SRCNN     |     24.0418    |     0.7012    |     0.4     |
-|     LAPSRN    |     24.5261    |     0.6769    |     0.12    |
-|     RCAN      |     28.3393    |     0.7596    |     0.73    |
-|     SRGAN     |     26.8289    |     0.7196    |     0.65    |
+- **Application**: Ready-to-use Streamlit web interface ([app.py](app.py))
+- **Model Architecture**: ESRGAN implementation ([model_code.py](model_code.py))
+- **Training Code**: Complete training notebooks in [colab_files/](colab_files/)
+- **Pre-trained Weights**: Models trained for 50 and 200 epochs
+- **Documentation**: Comprehensive guides and references
+
+### Training Code
+
+The complete model training code is available in the `colab_files/` directory:
+
+1. **Stellar.ipynb**: Full training pipeline (50 epochs)
+   - Data loading and preprocessing
+   - Generator and Discriminator training
+   - Loss calculations and optimization
+   - Metrics evaluation (PSNR, SSIM)
+   - Edge detection analysis
+
+2. **Stellar_200.ipynb**: Extended training (200 epochs)
+   - Checkpoint resumption
+   - Extended training for improved quality
+   - Advanced metrics and visualization
+
+Both notebooks include:
+- Dataset download from Kaggle (SpaceNet)
+- Complete ESRGAN architecture implementation
+- Training loop with visualization
+- Model checkpointing and saving
+- Inference testing and metrics calculation
+
+### Key Objectives
+
+- Enhance low-resolution satellite imagery
+- Preserve fine details and textures
+- Provide practical tool for image analysis
+- Demonstrate deep learning in remote sensing
+
+## 📝 License
+
+This project is for academic purposes as part of a Final Year Project.
+
+## 🙏 Acknowledgments
+
+- ESRGAN paper and architecture
+- PyTorch framework
+- Streamlit for rapid web development
+
+---
+
+**Developed with PyTorch & Streamlit | 2026**
